@@ -67,9 +67,10 @@ async def telegram_webhook(request: Request):
 @app.get("/", response_class=HTMLResponse)
 async def shop_page(request: Request, cat: int | None = None, q: str | None = None):
     return templates.TemplateResponse(
-        "request,",
+    request,
+     "index.html"   
         {
-            "index.html": request,
+            "request": request,
             "categories": db.get_categories(),
             "products": db.get_products(category_id=cat, search=q),
             "active_cat": cat,
@@ -81,9 +82,10 @@ async def shop_page(request: Request, cat: int | None = None, q: str | None = No
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request):
     return templates.TemplateResponse(
-        "request",
+        request,
+        "admin.html"
         {
-            "admin.html": request,
+           "request" : request,
             "categories": db.get_categories(),
             "products": db.get_products(),
             "orders": db.get_orders(),
