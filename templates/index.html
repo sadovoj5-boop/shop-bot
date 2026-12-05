@@ -1,1 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Витрина магазина</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #18191b;
+    }
+    header {
+      background: #18191b;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-secondary { background: #2d2f34; color: #fff; }
+    .btn-outline { background: #fff; color: #18191b; border: 1px solid #d1d5db; }
+    .container {
+      max-width: 1160px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cat-link {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: #fff;
+      color: #18191b;
+      text-decoration: none;
+      border: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+    .cat-link.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .search-form {
+      display: flex;
+      gap: 8px;
+    }
+    .search-form input {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      min-width: 200px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+    .card p {
+      margin: 0;
+      color: #4b5563;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .stock {
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
+    }
+    .cart-box {
+      margin-top: 28px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e5e7eb;
+    }
+    .cart-box h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f3f4f6;
+      gap: 10px;
+    }
+    .order-form {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .order-form input {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+    .msg {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Витрина магазина</h1>
+    <div class="header-actions">
+      <button class="btn btn-secondary" type="button" onclick="scrollToCart()">
+        Корзина (<span id="cart-count">0</span>)
+      </button>
+      <a class="btn btn-outline" href="/admin">⚙️ Админка</a>
+    </div>
+  </header>
 
+  <div class="container">
+    <div class="filters">
+      <div class="categories">
+        <a class="cat-link {% if not active_cat %}active{% endif %}" href="/">Все</a>
+        {% for c in categories or [] %}
+          {% set cid = c.id if c.id is defined else c["id"] %}
+          {% set cname = c.name if c.name is defined else c["name"] %}
+          <a class="cat-link {% if active_cat == cid %}active{% endif %}" href="/?cat={{ cid }}{% if search_q %}&q={{ search_q }}{% endif %}">
+            {{ cname }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <form class="search-form" method="get" action="/">
+        {% if active_cat %}
+          <input type="hidden" name="cat" value="{{ active_cat }}" />
+        {% endif %}
+        <input type="text" name="q" value="{{ search_q or '' }}" placeholder="Поиск товара..." />
+        <button class="btn btn-primary" type="submit">Найти</button>
+      </form>
+    </div>
+
+    {% if products %}
+      <div class="grid">
+        {% for p in products %}
+          {% set pid = p.id if p.id is defined else p["id"] %}
+          {% set pname = p.name if p.name is defined else p["name"] %}
+          {% set pdesc = (p.description if p.description is defined else p["description"]) or "" %}
+          {% set pprice = p.price if p.price is defined else p["price"] %}
+          {% set pstock = p.stock if p.stock is defined else p["stock"] %}
+          <div class="card">
+            <div>
+              <h3>{{ pname }}</h3>
+              {% if pdesc %}<p>{{ pdesc }}</p>{% endif %}
+            </div>
+            <div>
+              <div class="price-row">
+                <span>{{ pprice }}</span>
+                {% if pstock is not none %}
+                  <span class="stock">остаток: {{ pstock }}</span>
+                {% endif %}
+              </div>
+              <button
+                class="btn btn-primary"
+                style="width: 100%; justify-content: center; margin-top: 10px;"
+                type="button"
+                onclick='addToCart({{ {"id": pid, "name": pname, "price": pprice} | tojson }})'
+              >
+                В корзину
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>Товаров пока нет. Зайди в <b>⚙️ Админка</b> и добавь первый товар.</p>
+    {% endif %}
+
+    <div class="cart-box" id="cart-section">
+      <h2>Корзина и оформление заказа</h2>
+      <div id="cart-items">Корзина пуста</div>
+
+      <form class="order-form" id="order-form" onsubmit="submitOrder(event)">
+        <input type="text" id="customer_name" placeholder="Ваше имя" required />
+        <input type="text" id="contact" placeholder="Телефон или @username в Telegram" required />
+        <button class="btn btn-primary" type="submit">Оформить заказ</button>
+      </form>
+      <div class="msg" id="order-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    let cart = [];
+
+    function renderCart() {
+      const box = document.getElementById("cart-items");
+      const countEl = document.getElementById("cart-count");
+      const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+      countEl.textContent = totalQty;
+
+      if (!cart.length) {
+        box.innerHTML = "Корзина пуста";
+        return;
+      }
+
+      box.innerHTML = cart.map((item, idx) => `
+        <div class="cart-item">
+          <div><b>${item.name}</b> × ${item.qty} — ${item.price * item.qty}</div>
+          <button class="btn btn-outline" type="button" onclick="removeItem(${idx})">Удалить</button>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(product) {
+      const existing = cart.find(i => i.id === product.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: Number(product.price) || 0, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function scrollToCart() {
+      document.getElementById("cart-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById("order-msg");
+      if (!cart.length) {
+        msgEl.textContent = "Сначала добавь хотя бы один товар в корзину.";
+        return;
+      }
+
+      const payload = {
+        customer_name: document.getElementById("customer_name").value.trim(),
+        contact: document.getElementById("contact").value.trim(),
+        items: cart
+      };
+
+      try {
+        const res = await fetch("/api/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error("Ошибка сервера: " + res.status);
+        }
+        cart = [];
+        renderCart();
+        document.getElementById("order-form").reset();
+        msgEl.textContent = "Заказ отправлен!";
+      } catch (err) {
+        msgEl.textContent = "Не удалось оформить заказ (" + err.message + ").";
+      }
+    }
+  </script>
+</body>
+</html>
