@@ -1,1 +1,169 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админка магазина</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #18191b;
+    }
+    header {
+      background: #18191b;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-outline { background: #fff; color: #18191b; border: 1px solid #d1d5db; }
+    .container {
+      max-width: 1160px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      gap: 20px;
+    }
+    .panel {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e5e7eb;
+    }
+    .panel h2 { margin: 0 0 14px; font-size: 18px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid #eceff3;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    input, select {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      width: 100%;
+    }
+    .msg { margin-top: 10px; font-size: 14px; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Админка и заказы</h1>
+    <a class="btn btn-outline" href="/">← На витрину</a>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <h2>Добавить товар</h2>
+      <form class="form-grid" id="add-product-form" onsubmit="addProduct(event)">
+        <input type="text" id="p_name" placeholder="Название товара" required />
+        <input type="number" step="0.01" id="p_price" placeholder="Цена" required />
+        <input type="number" id="p_stock" placeholder="Остаток" value="10" />
+        <select id="p_cat">
+          <option value="">Без категории</option>
+          {% for c in categories or [] %}
+            {% set cid = c.id if c.id is defined else c["id"] %}
+            {% set cname = c.name if c.name is defined else c["name"] %}
+            <option value="{{ cid }}">{{ cname }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" id="p_desc" placeholder="Описание" />
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+      <div class="msg" id="prod-msg"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Товары в базе ({{ (products or []) | length }})</h2>
+      {% if products %}
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Название</th>
+              <th>Цена</th>
+              <th>Остаток</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              {% set pid = p.id if p.id is defined else p["id"] %}
+              {% set pname = p.name if p.name is defined else p["name"] %}
+              {% set pprice = p.price if p.price is defined else p["price"] %}
+              {% set pstock = p.stock if p.stock is defined else p["stock"] %}
+              <tr>
+                <td>{{ pid }}</td>
+                <td>{{ pname }}</td>
+                <td>{{ pprice }}</td>
+                <td>{{ pstock if pstock is not none else "-" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>Товаров пока нет.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    async function addProduct(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById("prod-msg");
+      const catVal = document.getElementById("p_cat").value;
+      const payload = {
+        name: document.getElementById("p_name").value.trim(),
+        price: Number(document.getElementById("p_price").value),
+        stock: Number(document.getElementById("p_stock").value || 0),
+        category_id: catVal ? Number(catVal) : null,
+        description: document.getElementById("p_desc").value.trim()
+      };
+
+      try {
+        const res = await fetch("/api/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error("Код ответа " + res.status);
+        }
+        msgEl.textContent = "Товар добавлен! Обнови страницу, чтобы увидеть его в списке.";
+        document.getElementById("add-product-form").reset();
+      } catch (err) {
+        msgEl.textContent = "Не удалось добавить товар (" + err.message + ").";
+      }
+    }
+  </script>
+</body>
+</html>
