@@ -68,7 +68,7 @@ async def telegram_webhook(request: Request):
 async def shop_page(request: Request, cat: int | None = None, q: str | None = None):
     return templates.TemplateResponse(
     request,
-     "index.html"   
+     "index.html",   
         {
             "request": request,
             "categories": db.get_categories(),
@@ -83,7 +83,7 @@ async def shop_page(request: Request, cat: int | None = None, q: str | None = No
 async def admin_page(request: Request):
     return templates.TemplateResponse(
         request,
-        "admin.html"
+        "admin.html",
         {
            "request" : request,
             "categories": db.get_categories(),
